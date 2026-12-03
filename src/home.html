@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Nowa karta</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden;
+    background: #08080a; color: #f2f2f4;
+    font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* ---- Background: slow drifting light, black and white ---- */
+  .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(110px); opacity: .16;
+    background: radial-gradient(circle, #fff 0%, transparent 70%);
+    will-change: transform;
+  }
+  .b1 { width: 720px; height: 720px; left: -180px; top: -260px; animation: drift1 26s ease-in-out infinite alternate; }
+  .b2 { width: 620px; height: 620px; right: -200px; bottom: -240px; opacity: .11; animation: drift2 32s ease-in-out infinite alternate; }
+  .b3 { width: 420px; height: 420px; left: 45%; top: 40%; opacity: .06; animation: drift3 38s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(260px, 160px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-240px, -120px) scale(1.1); } }
+  @keyframes drift3 { to { transform: translate(-200px, 90px) scale(.85); } }
+  .grain {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .05;
+    background-image: radial-gradient(#fff 0.5px, transparent 0.6px);
+    background-size: 3px 3px;
+  }
+  .vignette {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.65) 100%);
+  }
+
+  main {
+    position: relative; z-index: 1; width: 100%; max-width: 760px; padding: 0 24px;
+    margin-top: max(40px, 9vh);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .fade { opacity: 0; transform: translateY(10px); animation: in .7s cubic-bezier(.2,.7,.2,1) forwards; }
+  .d1 { animation-delay: .05s; } .d2 { animation-delay: .15s; } .d3 { animation-delay: .25s; } .d4 { animation-delay: .35s; }
+  @keyframes in { to { opacity: 1; transform: none; } }
+
+  /* ---- Logo + clock ---- */
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .brand img {
+    width: 92px; height: 92px;
+    filter: drop-shadow(0 0 22px rgba(255,255,255,.22));
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+  .word { font-size: 46px; font-weight: 700; letter-spacing: .02em; line-height: 1; }
+  .word span { font-weight: 300; opacity: .55; }
+  .clock {
+    margin-top: 26px; font-size: 76px; font-weight: 200; letter-spacing: -.02em; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff 30%, #8a8a94);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .date { margin-top: 8px; font-size: 15px; color: #9a9aa4; }
+  .date b { color: #d6d6dc; font-weight: 600; }
+
+  /* ---- Search ---- */
+  form { width: 100%; margin-top: 30px; position: relative; }
+  form svg { position: absolute; left: 22px; top: 50%; transform: translateY(-50%); opacity: .55; }
+  #q {
+    width: 100%; height: 58px; padding: 0 22px 0 58px; border-radius: 29px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.06);
+    backdrop-filter: blur(14px);
+    color: #fff; font: inherit; font-size: 17px; outline: none;
+    box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  #q::placeholder { color: #8d8d97; }
+  #q:focus {
+    border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.09);
+    box-shadow: 0 10px 40px rgba(0,0,0,.5), 0 0 0 4px rgba(255,255,255,.06);
+  }
+
+  /* ---- Tiles ---- */
+  .label { align-self: flex-start; margin: 34px 0 12px 4px; font-size: 12px; color: #77777f; text-transform: uppercase; letter-spacing: .12em; }
+  .tiles { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .tile {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 18px 10px 14px; border-radius: 18px; text-decoration: none; color: #e6e6ea;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07);
+    transition: transform .18s, background .18s, border-color .18s;
+  }
+  .tile:hover { transform: translateY(-3px); background: rgba(255,255,255,.085); border-color: rgba(255,255,255,.18); }
+  .ico {
+    width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    background: #f2f2f4; color: #0b0b0d; font-size: 20px; font-weight: 700; overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0,0,0,.4);
+  }
+  .ico img { width: 28px; height: 28px; }
+  .tile .t { font-size: 13px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tile .x {
+    position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 11px; border: 0;
+    background: rgba(0,0,0,.5); color: #ccc; font-size: 11px; cursor: pointer; opacity: 0; transition: opacity .15s;
+  }
+  .tile:hover .x { opacity: 1; }
+  .tile .x:hover { background: #fff; color: #000; }
+  .tile .star { position: absolute; top: 8px; left: 10px; font-size: 11px; color: #bbb; }
+  .empty { grid-column: 1 / -1; text-align: center; color: #77777f; padding: 18px; font-size: 14px; }
+
+  /* ---- Footer ---- */
+  footer {
+    position: fixed; z-index: 1; bottom: 18px; left: 0; right: 0;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+  }
+  .chip {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 20px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+    color: #a8a8b2; font-size: 13px; text-decoration: none;
+  }
+  a.chip:hover { color: #fff; border-color: rgba(255,255,255,.2); }
+  .chip b { color: #fff; font-variant-numeric: tabular-nums; }
+
+  @media (max-height: 700px) { .clock { font-size: 56px; margin-top: 16px; } .brand img { width: 70px; height: 70px; } }
+  @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .fade { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <main>
+    <div class="brand fade d1">
+      <img src="/logo.png" alt="">
+      <div class="word">Larp<span> Browser</span></div>
+    </div>
+    <div class="clock fade d2" id="clock">--:--</div>
+    <div class="date fade d2" id="date"></div>
+
+    <form id="f" class="fade d3" autocomplete="off">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="Szukaj w Google lub wpisz adres" spellcheck="false">
+    </form>
+
+    <div class="label fade d4" id="label">Najczęściej odwiedzane</div>
+    <div class="tiles fade d4" id="tiles"></div>
+  </main>
+
+  <footer class="fade d4">
+    <span class="chip" id="stats"></span>
+    <a class="chip" href="/history">Historia</a>
+    <a class="chip" href="/bookmarks">Zakładki</a>
+    <a class="chip" href="/settings">Ustawienia</a>
+  </footer>
+
+<script>
+  const send = ((post, key) => (m) => post(key + '|' + m))(window.ipc.postMessage.bind(window.ipc), '__IPC_TOKEN__');
+  document.currentScript.remove(); // the page key stays only in this closure
+  const DATA = /*DATA*/null;
+  document.getElementById('q').placeholder = 'Szukaj w ' + DATA.engine + ' lub wpisz adres';
+  if (DATA.animations === false) {
+    const s = document.createElement('style');
+    s.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}.fade{opacity:1;transform:none}';
+    document.head.appendChild(s);
+  }
+
+  // ---- Clock + greeting ----
+  const clock = document.getElementById('clock'), date = document.getElementById('date');
+  function tick() {
+    const d = new Date(), h = d.getHours();
+    clock.textContent = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+    const hello = h < 5 ? 'Dobranoc' : h < 12 ? 'Dzień dobry' : h < 18 ? 'Miłego popołudnia' : 'Dobry wieczór';
+    date.innerHTML = '<b>' + hello + '</b> · ' + d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ---- Search: address or Google ----
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault();
+    const v = document.getElementById('q').value.trim();
+    if (!v) return;
+    let url;
+    if (/^https?:\/\//i.test(v)) url = v;
+    else if (/^[^\s]+\.[^\s]{2,}$/.test(v) || v.startsWith('localhost')) url = 'https://' + v;
+    else url = DATA.search + encodeURIComponent(v).replace(/%20/g, '+');
+    location.href = url;
+  };
+
+  // ---- Tiles ----
+  const tiles = document.getElementById('tiles');
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  function render() {
+    tiles.innerHTML = '';
+    if (!DATA.tiles.length) {
+      document.getElementById('label').textContent = 'Twoje strony';
+      const e = document.createElement('div'); e.className = 'empty';
+      e.textContent = 'Tu pojawią się strony, które odwiedzasz najczęściej.';
+      tiles.appendChild(e);
+      return;
+    }
+    for (const t of DATA.tiles) {
+      const a = document.createElement('a'); a.className = 'tile'; a.href = t.url; a.title = t.url;
+      const ico = document.createElement('div'); ico.className = 'ico';
+      const name = host(t.url);
+      const letter = () => { ico.textContent = (name[0] || '?').toUpperCase(); };
+      const img = new Image();
+      img.onload = () => { if (img.naturalWidth > 1) { ico.textContent = ''; ico.appendChild(img); } else letter(); };
+      img.onerror = letter;
+      letter();
+      try { img.src = new URL('/favicon.ico', t.url).href; } catch {}
+      const label = document.createElement('div'); label.className = 't';
+      label.textContent = (t.title && t.title.length < 28) ? t.title : name;
+      a.append(ico, label);
+      if (t.bookmark) {
+        const s = document.createElement('span'); s.className = 'star'; s.textContent = '★'; a.appendChild(s);
+      } else {
+        const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Usuń z najczęściej odwiedzanych';
+        x.onclick = (e) => {
+          e.preventDefault(); e.stopPropagation();
+          send('history-delete:' + t.url);
+          DATA.tiles.splice(DATA.tiles.indexOf(t), 1); render();
+        };
+        a.appendChild(x);
+      }
+      tiles.appendChild(a);
+    }
+  }
+  render();
+
+  // ---- Stats ----
+  const n = DATA.blocked;
+  document.getElementById('stats').innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>' +
+    (n > 0 ? 'Zablokowano <b>' + n.toLocaleString('pl-PL') + '</b> reklam i trackerów w tej sesji'
+           : 'Blokowanie reklam ' + (DATA.adblock ? 'włączone' : 'wyłączone'));
+</script>
+</body>
+</html>

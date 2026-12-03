@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Ustawienia</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0b0b0d; color: #f1f1f4;
+    font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  }
+  body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+  header {
+    position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 18px;
+    padding: 14px 32px; background: rgba(11,11,13,.85); backdrop-filter: blur(12px); border-bottom: 1px solid #1f1f25;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; text-decoration: none; color: #fff; }
+  .brand img { width: 26px; height: 26px; }
+  header h1 { font-size: 16px; font-weight: 400; color: #9b9ba6; margin: 0; }
+  #q {
+    margin-left: auto; width: 300px; height: 36px; padding: 0 14px; border-radius: 18px;
+    border: 1px solid #2b2b33; background: #16161a; color: #fff; outline: none;
+  }
+  #q:focus { border-color: rgba(255,255,255,.45); }
+  .wrap { display: flex; max-width: 1040px; margin: 0 auto; padding: 24px 32px 80px; gap: 32px; }
+  nav { width: 210px; flex: none; position: sticky; top: 90px; align-self: flex-start; display: flex; flex-direction: column; gap: 2px; }
+  nav a {
+    display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px;
+    color: #b8b8c0; text-decoration: none; transition: background .15s, color .15s;
+  }
+  nav a:hover { background: #16161a; color: #fff; }
+  nav a.on { background: #f1f1f4; color: #0b0b0d; font-weight: 600; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  main { flex: 1; min-width: 0; }
+  section { margin-bottom: 34px; scroll-margin-top: 90px; animation: in .35s cubic-bezier(.2,.8,.2,1) both; }
+  section:nth-child(2) { animation-delay: .04s; } section:nth-child(3) { animation-delay: .08s; }
+  section:nth-child(4) { animation-delay: .12s; } section:nth-child(5) { animation-delay: .16s; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  h2 { font-size: 20px; font-weight: 600; margin: 0 0 12px; }
+  .card { background: #131317; border: 1px solid #1f1f25; border-radius: 16px; overflow: hidden; }
+  .opt { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
+  .opt + .opt { border-top: 1px solid #1f1f25; }
+  .opt.hidden { display: none; }
+  .txt { flex: 1; min-width: 0; }
+  .txt b { display: block; font-weight: 500; }
+  .txt span { display: block; color: #8b8b95; font-size: 12.5px; margin-top: 2px; }
+
+  /* Controls */
+  .tog { width: 40px; height: 22px; border-radius: 11px; background: #3a3a42; position: relative; cursor: pointer; flex: none; transition: background .2s; border: 0; }
+  .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 8px; background: #9b9ba6; transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .2s; }
+  .tog.on { background: #f1f1f4; }
+  .tog.on::after { transform: translateX(18px); background: #0b0b0d; }
+  select, input[type=text] {
+    height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #2b2b33; background: #1a1a1f;
+    color: #fff; font: inherit; outline: none; transition: border-color .15s;
+  }
+  select:focus, input[type=text]:focus { border-color: rgba(255,255,255,.45); }
+  select { min-width: 200px; cursor: pointer; }
+  input[type=text] { width: 320px; }
+  .seg { display: flex; background: #1a1a1f; border-radius: 10px; padding: 3px; gap: 2px; flex: none; }
+  .seg button { border: 0; background: transparent; color: #b8b8c0; padding: 7px 12px; border-radius: 8px; cursor: pointer; font: inherit; transition: background .15s, color .15s; }
+  .seg button.on { background: #f1f1f4; color: #0b0b0d; font-weight: 600; }
+  .btn {
+    height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid #2b2b33; background: transparent;
+    color: #e6e6ea; cursor: pointer; font: inherit; flex: none; transition: background .15s, color .15s, transform .1s;
+  }
+  .btn:hover { background: #fff; color: #000; }
+  .btn:active { transform: scale(.97); }
+  .btn.danger { border-color: #5a2f3f; color: #ff9a9a; }
+  .btn.danger:hover { background: #ff9a9a; color: #000; }
+  .about { display: flex; align-items: center; gap: 18px; padding: 20px 18px; }
+  .about img { width: 64px; height: 64px; }
+  .about b { font-size: 18px; }
+  .about span { display: block; color: #8b8b95; margin-top: 4px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); opacity: 0;
+    background: #f1f1f4; color: #0b0b0d; padding: 10px 18px; border-radius: 20px; font-weight: 600;
+    transition: opacity .2s, transform .25s cubic-bezier(.3,1.4,.5,1); pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { background: #ff9a9a; }
+  mark { background: #f1f1f4; color: #0b0b0d; border-radius: 3px; padding: 0 2px; }
+  /* RAM meter */
+  .meter { height: 6px; background: #22222a; border-radius: 3px; margin-top: 10px; overflow: hidden; max-width: 420px; }
+  .meter i { display: block; height: 100%; width: 0; background: #f1f1f4; border-radius: 3px; transition: width .5s cubic-bezier(.2,.8,.2,1), background .3s; }
+  .meter i.warn { background: #ffcf7a; }
+  .meter i.over { background: #ff9a9a; }
+  #memtext b { display: inline; color: #fff; font-weight: 600; }
+  /* Extensions */
+  .addrow { display: flex; gap: 8px; margin-top: 10px; }
+  .addrow input { flex: 1; width: auto !important; }
+  .ext { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid #1f1f25; animation: in .25s ease-out both; }
+  .ext .av { width: 36px; height: 36px; border-radius: 10px; background: #f1f1f4; color: #0b0b0d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+  .ext.off .av { background: #3a3a42; color: #aaa; }
+  .ext .txt span { font-family: Consolas, monospace; font-size: 11.5px; }
+  .ext .btn { height: 30px; padding: 0 12px; }
+  .noext { padding: 16px 18px; color: #8b8b95; border-top: 1px solid #1f1f25; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="http://larp.localhost/home"><img src="/logo.png" alt="">Larp</a>
+  <h1>Ustawienia</h1>
+  <input id="q" placeholder="Szukaj w ustawieniach..." spellcheck="false">
+</header>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+  const D = /*DATA*/null;
+  const S = D.settings;
+  const send = ((post, key) => (m) => post(key + '|' + m))(window.ipc.postMessage.bind(window.ipc), '__IPC_TOKEN__');
+  document.currentScript.remove(); // the page key stays only in this closure
+  if (!S.animations) document.body.classList.add('no-anim');
+
+  const ICON = {
+    updates: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
+    import: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+    general: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 3.5a8.5 8.5 0 0 0 0 17"/>',
+    privacy: '<path d="M12 3 4.5 6v6c0 4.6 3.2 7.8 7.5 9 4.3-1.2 7.5-4.4 7.5-9V6z"/>',
+    speed: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+    down: '<path d="M12 4.5v10M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
+    extensions: '<path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---- Option builders ----
+  const opt = (title, desc, control, keys = '') =>
+    `<div class="opt" data-search="${esc((title + ' ' + desc + ' ' + keys).toLowerCase())}"><div class="txt"><b>${title}</b><span>${desc}</span></div>${control}</div>`;
+  const toggle = (key, on) => `<button class="tog${on ? ' on' : ''}" data-key="${key}" data-kind="bool"></button>`;
+  const select = (key, value, options) =>
+    `<select data-key="${key}">${options.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const seg = (key, value, options) =>
+    `<div class="seg" data-key="${key}">${options.map(([v, t]) => `<button data-v="${esc(v)}" class="${v === value ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
+  const text = (key, value, placeholder) => `<input type="text" data-key="${key}" value="${esc(value)}" placeholder="${esc(placeholder)}" spellcheck="false">`;
+  const button = (cmd, label, danger) => `<button class="btn${danger ? ' danger' : ''}" data-cmd="${cmd}">${label}</button>`;
+
+  const sections = [
+    ['general', 'Ogólne', [
+      opt('Po uruchomieniu', 'Co Larp ma otworzyć na starcie.',
+        seg('startup', S.startup, [['home', 'Strona startowa'], ['restore', 'Karty z poprzedniej sesji']]), 'start przywróć sesja'),
+      opt('Strona startowa', 'Puste pole = strona główna Larp. Możesz wpisać dowolny adres.',
+        text('home_page', S.home_page, 'larp://home (domyślnie)'), 'home'),
+      opt('Wyszukiwarka', 'Używana w pasku adresu i na stronie głównej.',
+        select('search_engine', S.search_engine, D.engines), 'google bing duckduckgo szukaj'),
+      opt('Domyślna przeglądarka', D.isDefault ? '✓ Larp jest Twoją domyślną przeglądarką — linki z innych programów otwierają się tutaj.'
+        : 'Linki z Discorda, maili i innych programów będą otwierać się w Larp.',
+        D.isDefault ? '' : `<button class="btn" data-direct="1" data-cmd="make-default">Ustaw jako domyślną</button>`, 'domyślna default linki'),
+    ]],
+    ['import', 'Import danych', [
+      `<div class="opt" data-search="import firefox chrome edge brave zakładki historia"><div class="txt"><b>Zakładki i historia z innej przeglądarki</b>
+        <span>Larp skopiuje je z wybranej przeglądarki (może być otwarta). Nic nie zostanie usunięte ani nadpisane.</span>
+        <div class="addrow" style="flex-wrap:wrap">${D.importSources.length
+          ? D.importSources.map((s) => `<button class="btn" data-direct="1" data-cmd="import-from:${esc(s.id)}">${esc(s.name)}</button>`).join('')
+          : '<span style="color:#77777f">Nie znaleziono innych przeglądarek.</span>'}</div></div></div>`,
+      opt('Hasła z pliku CSV', 'Wyeksportuj hasła z innej przeglądarki i wskaż plik. Firefox: wpisz about:logins → ⋯ → Eksportuj hasła. Chrome / Edge / Brave: Ustawienia → Hasła → Eksportuj.',
+        `<button class="btn" data-direct="1" data-cmd="import-csv">Wybierz plik…</button>`, 'hasła import csv'),
+    ]],
+    ['look', 'Wygląd', [
+      opt('Pasek zakładek', 'Pasek z zakładkami pod paskiem adresu.', toggle('bookmarks_bar', S.bookmarks_bar)),
+      opt('Animacje', 'Płynne przejścia i efekty. Wyłącz, jeśli wolisz bez ruchu.', toggle('animations', S.animations), 'efekty ruch'),
+      opt('Tryb ciemny stron', 'Automatyczny: strony z ciemnym wyglądem go użyją. Zawsze: jasne strony też są przyciemniane (można wyłączyć dla wybranej strony w menu ☰).',
+        seg('dark_pages', S.dark_pages, [['off', 'Wyłączony'], ['auto', 'Automatyczny'], ['force', 'Zawsze']]), 'ciemny dark motyw noc'),
+    ]],
+    ['privacy', 'Prywatność i bezpieczeństwo', [
+      opt('Blokowanie reklam i trackerów', `EasyList, EasyPrivacy i polskie filtry${D.rules ? ` · ${D.rules.toLocaleString('pl-PL')} reguł` : ''}.`,
+        toggle('adblock', S.adblock), 'adblock reklamy'),
+      opt('Zawsze HTTPS', 'Adresy http:// są otwierane bezpiecznie (https://), gdy strona to obsługuje.', toggle('https_only', S.https_only), 'https bezpieczne szyfrowane'),
+      opt('Ochrona przed fingerprintingiem', 'Ukrywa model karty graficznej, liczbę rdzeni i ilość RAM, dodaje niewidoczny szum do odczytu obrazów canvas. Działa w kartach otwartych lub odświeżonych po włączeniu. Rzadko może zepsuć stronę, która rysuje i odczytuje canvas.', toggle('fingerprint_protect', S.fingerprint_protect), 'fingerprint odcisk śledzenie prywatność canvas webgl'),
+      opt('Proponuj zapisywanie haseł', 'Po zalogowaniu Larp zapyta, czy zapamiętać hasło.', toggle('offer_save', D.offer_save), 'hasła'),
+      opt('Zapisane hasła', 'Zaszyfrowane przez Windows. Możesz je przejrzeć i usunąć.', button('open-passwords', 'Zarządzaj hasłami'), 'hasła'),
+      opt('Historia przeglądania', 'Usuwa listę odwiedzonych stron.', button('clear-history', 'Wyczyść historię', true)),
+      `<div class="opt" data-search="uprawnienia kamera mikrofon lokalizacja powiadomienia strony"><div class="txt"><b>Uprawnienia stron</b>
+        <span>Kamera, mikrofon, lokalizacja, powiadomienia… Larp pyta przy pierwszej prośbie strony i zapamiętuje odpowiedź.</span>
+        <div id="permlist" style="margin-top:10px"></div></div></div>`,
+      opt('Ciasteczka i dane stron', 'Usuwa ciasteczka, pamięć podręczną i dane stron. Zostaniesz wylogowany ze stron.',
+        button('clear-site-data', 'Wyczyść dane stron', true), 'cookies cache'),
+    ]],
+    ['speed', 'Wydajność i pamięć', [
+      `<div class="opt mem" data-search="pamięć ram użycie zużycie"><div class="txt"><b>Larp używa teraz</b><span id="memtext">mierzenie…</span>
+        <div class="meter"><i id="membar"></i></div></div>${button('free-memory', 'Zwolnij pamięć teraz')}</div>`,
+      opt('Maksymalne zużycie RAM', 'Po przekroczeniu Larp najpierw zamraża karty w tle, a potem zamyka najdawniej używane (wczytają się po kliknięciu). Aktywna karta i karty z dźwiękiem zostają.',
+        select('ram_limit_mb', S.ram_limit_mb, [[0, 'Bez limitu'], [1024, '1 GB'], [1536, '1,5 GB'], [2048, '2 GB'], [3072, '3 GB'], [4096, '4 GB'], [6144, '6 GB'], [8192, '8 GB']]), 'limit ram pamięć'),
+      opt('Akceleracja sprzętowa (karta graficzna)', 'Wyłączona: Larp zużywa ok. 300 MB RAM mniej (przy 5 kartach), ale filmy i animacje obciążają procesor kilka razy bardziej, a przewijanie może być mniej płynne. Zmiana działa po ponownym uruchomieniu Larp.',
+        toggle('hardware_acceleration', S.hardware_acceleration), 'gpu karta graficzna akceleracja sprzętowa pamięć ram'),
+      opt('Usypianie nieużywanych kart', 'Karty w tle są zamrażane po 30 s, a po tym czasie całkiem zwalniane z pamięci. Karty z dźwiękiem nie zasypiają.',
+        select('sleep_minutes', S.sleep_minutes, [[5, 'Po 5 minutach'], [10, 'Po 10 minutach'], [30, 'Po 30 minutach'], [60, 'Po godzinie'], [0, 'Nigdy']]), 'pamięć ram'),
+    ]],
+    ['extensions', 'Rozszerzenia', [
+      `<div class="opt" data-search="rozszerzenia dodaj chrome web store link"><div class="txt"><b>Dodaj z Chrome Web Store</b>
+        <span>Wklej link do rozszerzenia ze sklepu Chrome (np. chromewebstore.google.com/detail/…).</span>
+        <div class="addrow"><input type="text" id="extlink" placeholder="https://chromewebstore.google.com/detail/..." spellcheck="false">
+        <button class="btn" id="extadd">Dodaj</button></div></div></div>`,
+      opt('Rozpakowane rozszerzenie', 'Folder z plikiem manifest.json (dla twórców rozszerzeń).', button('ext-add-folder', 'Wybierz folder…'), 'rozszerzenia folder'),
+      `<div id="extlist" data-search="rozszerzenia lista"><div class="opt"><div class="txt"><span>Wczytywanie…</span></div></div></div>`,
+      `<div class="opt" data-search="rozszerzenia"><div class="txt"><span>Larp obsługuje te same rozszerzenia co Chrome i Edge. Najlepiej działają takie, które pracują same (np. tryb ciemny, tłumacze). Ich ustawienia otworzysz przyciskiem „Otwórz”. Przycisków rozszerzeń na pasku narzędzi silnik WebView2 nie obsługuje.</span></div></div>`,
+    ]],
+    ['down', 'Pobieranie', [
+      opt('Folder pobierania', 'Puste pole = ' + esc(D.default_download_dir),
+        text('download_dir', S.download_dir, D.default_download_dir), 'folder'),
+    ]],
+    ['updates', 'Aktualizacje', [
+      opt('Adres aktualizacji', 'Adres pliku latest.json (tworzy go build-installer.ps1 obok instalatora — wrzuć oba na swój serwer lub do GitHub Releases). Larp sprawdza go raz dziennie.',
+        text('update_url', S.update_url, 'https://…/latest.json'), 'aktualizacja update wersja'),
+      `<div class="opt" data-search="aktualizacja sprawdź"><div class="txt"><b>Larp Browser ${esc(D.currentVersion)}</b>
+        <span id="updstatus">${D.installed ? 'Kliknij, aby sprawdzić, czy jest nowsza wersja.' : 'Automatyczne aktualizacje działają w zainstalowanej wersji (z instalatora).'}</span></div>
+        <button class="btn" data-direct="1" data-cmd="update-check">Sprawdź teraz</button>
+        <button class="btn" data-direct="1" data-cmd="update-install" id="updinstall" style="display:none">Zainstaluj</button></div>`,
+    ]],
+    ['info', 'O Larp Browser', [
+      `<div class="about"><img src="/logo.png" alt=""><div><b>Larp Browser ${esc(D.version)}</b><span>Lekka przeglądarka · silnik WebView2 · napisana w Rust</span></div></div>`,
+    ]],
+  ];
+
+  document.getElementById('nav').innerHTML = sections.map(([id, title]) =>
+    `<a href="#${id}" data-id="${id}"><svg class="ic" viewBox="0 0 24 24">${ICON[id]}</svg>${title}</a>`).join('');
+  document.getElementById('main').innerHTML = sections.map(([id, title, opts]) =>
+    `<section id="${id}"><h2>${title}</h2><div class="card">${opts.join('')}</div></section>`).join('');
+
+  // Highlight the section in view
+  const navLinks = [...document.querySelectorAll('nav a')];
+  const markNav = () => {
+    let current = sections[0][0];
+    for (const [id] of sections) if (document.getElementById(id).getBoundingClientRect().top < 140) current = id;
+    navLinks.forEach((a) => a.classList.toggle('on', a.dataset.id === current));
+  };
+  window.addEventListener('scroll', markNav); markNav();
+  navLinks.forEach((a) => a.onclick = (e) => {
+    e.preventDefault();
+    document.getElementById(a.dataset.id).scrollIntoView({ behavior: S.animations ? 'smooth' : 'auto' });
+  });
+
+  // ---- Saving ----
+  function toast(msg, err) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  const save = (key, value) => send('setting:' + key + '=' + JSON.stringify(value));
+  window.__saved = (key, ok, msg) => {
+    toast(msg || (ok ? 'Zapisano' : 'Nieprawidłowa wartość'), !ok);
+    if (key === 'animations' && ok) document.body.classList.toggle('no-anim', !document.querySelector('[data-key=animations]').classList.contains('on'));
+  };
+
+  document.addEventListener('click', (e) => {
+    const tog = e.target.closest('.tog');
+    if (tog && tog.dataset.ext) {
+      tog.classList.toggle('on');
+      tog.closest('.ext').classList.toggle('off', !tog.classList.contains('on'));
+      send('ext-toggle:' + tog.dataset.ext + ':' + tog.classList.contains('on'));
+      return;
+    }
+    if (tog) { tog.classList.toggle('on'); save(tog.dataset.key, tog.classList.contains('on')); return; }
+    // Extension and memory buttons talk to Larp directly
+    const direct = e.target.closest('[data-cmd]');
+    if (direct) {
+      const c = direct.dataset.cmd;
+      if (direct.dataset.confirm !== undefined) {
+        if (!confirm('Usunąć rozszerzenie „' + direct.dataset.confirm + '”?')) return;
+      }
+      if (direct.dataset.direct || c === 'free-memory' || c === 'ext-add-folder') {
+        send(c);
+        if (c === 'free-memory') setTimeout(() => send('mem-usage'), 1500);
+        return;
+      }
+    }
+    const sb = e.target.closest('.seg button');
+    if (sb) {
+      const seg = sb.parentElement;
+      seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === sb));
+      save(seg.dataset.key, sb.dataset.v); return;
+    }
+    const b = e.target.closest('[data-cmd]');
+    if (!b) return;
+    const cmd = b.dataset.cmd;
+    if (cmd === 'open-passwords') { location.href = 'http://larp.localhost/passwords'; return; }
+    if (cmd === 'clear-history' && !confirm('Wyczyścić całą historię przeglądania?')) return;
+    if (cmd === 'clear-site-data' && !confirm('Usunąć ciasteczka i dane wszystkich stron? Zostaniesz wylogowany.')) return;
+    send('settings-action:' + cmd);
+  });
+  document.addEventListener('change', (e) => {
+    const s = e.target.closest('select[data-key]');
+    if (s) save(s.dataset.key, s.dataset.key === 'sleep_minutes' ? Number(s.value) : s.value);
+  });
+  // Text fields save when you leave them or press Enter
+  for (const input of document.querySelectorAll('input[type=text][data-key]')) {
+    const commit = () => { if (input.value !== input.defaultValue) { input.defaultValue = input.value; save(input.dataset.key, input.value); } };
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { input.blur(); } });
+  }
+
+  // ---- Updates ----
+  window.__updateMsg = (ok, msg, available) => {
+    toast(msg, !ok);
+    document.getElementById('updstatus').textContent = msg;
+    if (available && D.installed) document.getElementById('updinstall').style.display = '';
+  };
+
+  // ---- Import ----
+  window.__importMsg = (ok, msg) => toast(msg, !ok);
+  window.__importCsvDone = (n) => {
+    toast('Zaimportowano hasła: ' + n);
+    setTimeout(() => {
+      if (confirm('Zaimportowano ' + n + ' haseł.\n\nPlik CSV zawiera hasła zapisane jawnym tekstem. Usunąć go teraz?')) send('import-delete-csv');
+    }, 300);
+  };
+
+  // ---- Site permissions ----
+  function renderPerms() {
+    const box = document.getElementById('permlist');
+    if (!D.permissions.length) { box.innerHTML = '<span style="color:#77777f">Żadna strona jeszcze o nic nie prosiła.</span>'; return; }
+    box.innerHTML = D.permissions.map((p, i) => `
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #1f1f25">
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e6e6ea">${esc(p.origin.replace(/^https?:\/\//, ''))}</span>
+        <span style="color:#9b9ba6;width:170px">${esc(p.label)}</span>
+        <span style="width:90px;font-weight:600;color:${p.allow ? '#81c995' : '#ff9a9a'}">${p.allow ? 'Zezwolono' : 'Zablokowano'}</span>
+        <button class="btn" data-perm="${i}" style="height:28px">Usuń</button></div>`).join('');
+  }
+  renderPerms();
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-perm]');
+    if (!b) return;
+    const p = D.permissions[+b.dataset.perm];
+    send('perm-forget:' + p.origin + '|' + p.kind);
+    D.permissions.splice(+b.dataset.perm, 1);
+    renderPerms();
+    toast('Usunięto — strona zapyta ponownie');
+  });
+
+  // ---- RAM: live usage ----
+  const fmtMb = (mb) => mb >= 1024 ? (mb / 1024).toFixed(2).replace('.', ',') + ' GB' : mb + ' MB';
+  window.__memUsage = (used, limit) => {
+    const max = limit || Math.max(used * 1.5, 2048);
+    $('memtext').innerHTML = `<b>${fmtMb(used)}</b>` + (limit ? ` z limitu ${fmtMb(limit)}` : ' · bez limitu') +
+      ' (wszystkie procesy Larp razem, jak w Menedżerze zadań)';
+    const bar = $('membar');
+    const pct = Math.min(100, 100 * used / max);
+    bar.style.width = pct + '%';
+    bar.classList.toggle('warn', !!limit && pct >= 80 && pct < 100);
+    bar.classList.toggle('over', !!limit && used > limit);
+  };
+  function $(id) { return document.getElementById(id); }
+  send('mem-usage');
+  setInterval(() => send('mem-usage'), 2000);
+
+  // ---- Extensions ----
+  window.__extensions = (list) => {
+    const box = $('extlist');
+    if (!list.length) {
+      box.innerHTML = '<div class="noext">Nie masz jeszcze rozszerzeń.</div>';
+      return;
+    }
+    box.innerHTML = list.map((x) => `
+      <div class="ext${x.enabled ? '' : ' off'}">
+        <div class="av">${esc((x.name || '?')[0].toUpperCase())}</div>
+        <div class="txt"><b>${esc(x.name)}${x.version ? ` <span style="font-family:inherit;color:#77777f">${esc(x.version)}</span>` : ''}</b><span>${esc(x.id)}</span></div>
+        ${x.page ? `<button class="btn" data-cmd="ext-open:${esc(x.id)}:${esc(x.page)}" data-direct="1">Otwórz</button>` : ''}
+        <button class="btn danger" data-cmd="ext-remove:${esc(x.id)}" data-confirm="${esc(x.name)}" data-direct="1">Usuń</button>
+        <button class="tog${x.enabled ? ' on' : ''}" data-ext="${esc(x.id)}"></button>
+      </div>`).join('');
+  };
+  window.__extMsg = (ok, msg) => toast(msg, !ok);
+  $('extadd').onclick = () => {
+    const v = $('extlink').value.trim();
+    if (v) { send('ext-add-link:' + v); $('extlink').value = ''; }
+  };
+  $('extlink').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('extadd').click(); });
+  send('ext-list');
+  if (location.hash === '#extensions') setTimeout(() => $('extensions').scrollIntoView(), 50);
+
+  // ---- Search in settings ----
+  document.getElementById('q').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    for (const sec of document.querySelectorAll('section')) {
+      let any = false;
+      for (const o of sec.querySelectorAll('.opt')) {
+        const hit = !q || o.dataset.search.includes(q);
+        o.classList.toggle('hidden', !hit); any = any || hit;
+      }
+      sec.style.display = (any || (!q && true)) ? '' : 'none';
+      if (sec.id === 'info') sec.style.display = q ? 'none' : '';
+    }
+  });
+</script>
+</body>
+</html>

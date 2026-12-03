@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0b0b0d; color: #f1f1f4;
+    font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; gap: 18px;
+    padding: 14px 32px; background: rgba(11,11,13,.85); backdrop-filter: blur(12px);
+    border-bottom: 1px solid #1f1f25;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; text-decoration: none; color: #fff; }
+  .brand img { width: 26px; height: 26px; }
+  nav { display: flex; gap: 4px; background: #16161a; padding: 4px; border-radius: 12px; }
+  nav a {
+    color: #9b9ba6; text-decoration: none; padding: 7px 14px; border-radius: 9px;
+    transition: background .15s, color .15s;
+  }
+  nav a.on { background: #f1f1f4; color: #0b0b0d; font-weight: 600; }
+  nav a:not(.on):hover { color: #fff; background: #1f1f25; }
+  #q {
+    flex: 1; max-width: 380px; margin-left: auto; height: 36px; padding: 0 14px;
+    border-radius: 18px; border: 1px solid #2b2b33; background: #16161a; color: #fff; outline: none;
+    transition: border-color .15s;
+  }
+  #q:focus { border-color: rgba(255,255,255,.45); }
+  button.ghost {
+    height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid #2b2b33;
+    background: transparent; color: #d6d6dc; cursor: pointer; font: inherit;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  button.ghost:hover { background: #fff; color: #000; border-color: #fff; }
+  main { max-width: 920px; margin: 0 auto; padding: 18px 32px 60px; }
+  .intro { color: #8b8b95; font-size: 13px; margin: 6px 4px 14px; display: flex; gap: 8px; align-items: center; }
+  h2 { font-size: 12px; font-weight: 600; color: #77777f; margin: 26px 0 8px 4px; text-transform: uppercase; letter-spacing: .1em; }
+  .row {
+    display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px;
+    animation: in .25s ease-out both;
+  }
+  @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+  .row:hover { background: #16161a; }
+  .time { width: 44px; flex: none; color: #77777f; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .av {
+    width: 30px; height: 30px; flex: none; border-radius: 9px; background: #f1f1f4; color: #0b0b0d;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
+  }
+  .row a { color: #f1f1f4; text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row a:hover { text-decoration: underline; }
+  .host { color: #77777f; font-size: 12px; flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .site { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 34%; }
+  .user { color: #b8b8c0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 26%; }
+  .pw { font-family: Consolas, monospace; color: #9b9ba6; letter-spacing: 1px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .spacer { flex: 1; }
+  .act {
+    height: 28px; padding: 0 10px; border: 1px solid #2b2b33; border-radius: 8px; flex: none;
+    background: transparent; color: #cfcfd6; cursor: pointer; font: inherit; font-size: 12px;
+    transition: background .15s, color .15s;
+  }
+  .act:hover { background: #fff; color: #000; }
+  .del {
+    visibility: hidden; width: 28px; height: 28px; border: 0; border-radius: 8px; flex: none;
+    background: transparent; color: #aaa; cursor: pointer;
+  }
+  .row:hover .del { visibility: visible; }
+  .del:hover { background: #2a2a31; color: #fff; }
+  .empty { color: #77777f; text-align: center; padding: 60px 0; }
+  .empty b { display: block; color: #d6d6dc; font-size: 16px; margin-bottom: 6px; }
+  .tag { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border: 1px solid; border-radius: 10px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); opacity: 0;
+    background: #f1f1f4; color: #0b0b0d; padding: 10px 18px; border-radius: 20px; font-weight: 600;
+    transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="http://larp.localhost/home"><img src="/logo.png" alt="">Larp</a>
+  <nav>
+    <a href="http://larp.localhost/history" id="tab-history">Historia</a>
+    <a href="http://larp.localhost/bookmarks" id="tab-bookmarks">Zakładki</a>
+    <a href="http://larp.localhost/passwords" id="tab-passwords">Hasła</a>
+  </nav>
+  <input id="q" placeholder="Szukaj..." autofocus spellcheck="false">
+  <button class="ghost" id="clear">Wyczyść historię</button>
+  <button class="ghost" id="check" style="display:none">Sprawdź bezpieczeństwo haseł</button>
+</header>
+<main>
+  <div class="intro" id="intro"></div>
+  <div id="list"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+  const DATA = /*DATA*/null;
+  const send = ((post, key) => (m) => post(key + '|' + m))(window.ipc.postMessage.bind(window.ipc), '__IPC_TOKEN__');
+  document.currentScript.remove(); // the page key stays only in this closure
+  const list = document.getElementById('list');
+  const q = document.getElementById('q');
+  const mode = DATA.mode;
+
+  document.getElementById('tab-' + mode).classList.add('on');
+  document.getElementById('clear').style.display = mode === 'history' ? '' : 'none';
+  if (mode === 'passwords') {
+    document.getElementById('intro').innerHTML =
+      '🔒 Hasła są zaszyfrowane przez Windows i można je odczytać tylko z Twojego konta na tym komputerze.';
+    const check = document.getElementById('check');
+    check.style.display = DATA.passwords.length ? '' : 'none';
+    check.onclick = () => {
+      check.disabled = true; check.textContent = 'Sprawdzanie…';
+      send('pw-check');
+    };
+  }
+  // Results of the password check: id -> {weak, reused, leaked}
+  let checks = null;
+  window.__pwCheck = (list) => {
+    checks = Object.fromEntries(list.map((c) => [c.id, c]));
+    const check = document.getElementById('check');
+    check.disabled = false; check.textContent = 'Sprawdź ponownie';
+    const bad = list.filter((c) => c.weak || c.reused || c.leaked > 0).length;
+    const offline = list.some((c) => c.leaked < 0);
+    document.getElementById('intro').innerHTML = bad
+      ? `⚠️ <b style="color:#ffcf7a">${bad} z ${list.length}</b> haseł warto zmienić (słabe, powtarzające się lub wyciekłe).`
+      : `✅ Wszystkie hasła wyglądają dobrze.${offline ? ' (Nie udało się sprawdzić wycieków — brak internetu?)' : ''}`;
+    document.getElementById('intro').insertAdjacentHTML('beforeend',
+      '<br><span style="font-size:12px">Sprawdzanie wycieków używa Have I Been Pwned — do internetu trafia tylko 5 pierwszych znaków skrótu SHA-1, nigdy hasło.</span>');
+    render();
+  };
+
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  const dayLabel = (d) => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const day = new Date(d); day.setHours(0, 0, 0, 0);
+    const diff = Math.round((today - day) / 86400000);
+    if (diff === 0) return 'Dzisiaj';
+    if (diff === 1) return 'Wczoraj';
+    return day.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  function toast(text) {
+    const t = document.getElementById('toast');
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function delButton(title, onclick) {
+    const b = el('button', 'del', '✕'); b.title = title; b.onclick = onclick; return b;
+  }
+
+  // ---- Passwords: revealed one at a time, on request ----
+  const revealed = {};
+  const waiting = {};
+  window.__reveal = (id, pw) => { revealed[id] = pw; (waiting[id] || []).forEach((f) => f(pw)); waiting[id] = []; };
+  function getPassword(id, cb) {
+    if (id in revealed) return cb(revealed[id]);
+    (waiting[id] = waiting[id] || []).push(cb);
+    send('pw-reveal:' + id);
+  }
+
+  function linkRow(item, time) {
+    const r = el('div', 'row');
+    if (time !== undefined) r.appendChild(el('span', 'time', time));
+    const a = el('a', '', item.title || item.url); a.href = item.url; a.title = item.url;
+    r.append(a, el('span', 'host', host(item.url)), el('span', 'spacer'));
+    r.appendChild(delButton(mode === 'history' ? 'Usuń z historii' : 'Usuń zakładkę', () => {
+      send((mode === 'history' ? 'history-delete:' : 'bookmark-delete:') + item.url);
+      const items = DATA[mode];
+      items.splice(items.indexOf(item), 1);
+      render();
+    }));
+    return r;
+  }
+
+  function passwordRow(c) {
+    const r = el('div', 'row');
+    const h = host(c.origin);
+    r.append(el('span', 'av', (h[0] || '?').toUpperCase()), el('span', 'site', h), el('span', 'user', c.username || '(bez nazwy)'));
+    const pw = el('span', 'pw', '••••••••••');
+    r.appendChild(pw);
+    const ck = checks && checks[c.id];
+    if (ck) {
+      const tags = [];
+      if (ck.leaked > 0) tags.push(['Wyciekło', '#ff9a9a', `To hasło pojawiło się w wyciekach danych ${ck.leaked.toLocaleString('pl-PL')} razy. Zmień je!`]);
+      if (ck.reused) tags.push(['Powtórzone', '#ffcf7a', 'Tego samego hasła używasz na kilku stronach.']);
+      if (ck.weak) tags.push(['Słabe', '#ffcf7a', 'Krótkie lub łatwe do odgadnięcia.']);
+      if (!tags.length) tags.push(['OK', '#81c995', 'Mocne, niepowtórzone, bez wycieków.']);
+      for (const [t, color, title] of tags) {
+        const b = el('span', 'tag', t); b.style.cssText = `color:${color};border-color:${color}55`; b.title = title; r.appendChild(b);
+      }
+    }
+    const show = el('button', 'act', 'Pokaż');
+    show.onclick = () => {
+      if (show.textContent === 'Ukryj') { pw.textContent = '••••••••••'; show.textContent = 'Pokaż'; return; }
+      getPassword(c.id, (p) => { pw.textContent = p; show.textContent = 'Ukryj'; });
+    };
+    const copy = el('button', 'act', 'Kopiuj');
+    copy.onclick = () => getPassword(c.id, (p) => navigator.clipboard.writeText(p).then(() => toast('Skopiowano hasło')));
+    r.append(show, copy, delButton('Usuń hasło', () => {
+      if (!confirm('Usunąć zapisane hasło do ' + h + '?')) return;
+      send('pw-delete:' + c.id);
+      DATA.passwords.splice(DATA.passwords.indexOf(c), 1);
+      render();
+    }));
+    return r;
+  }
+
+  function empty(title, text) {
+    const e = el('div', 'empty'); e.appendChild(el('b', '', title)); e.appendChild(document.createTextNode(text));
+    list.appendChild(e);
+  }
+
+  function render() {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = (i) => (mode === 'passwords' ? i.origin + ' ' + i.username : i.url + ' ' + (i.title || '')).toLowerCase();
+    const items = DATA[mode].filter((i) => words.every((w) => hay(i).includes(w)));
+    list.innerHTML = '';
+    if (!items.length) {
+      if (words.length) return empty('Nic nie znaleziono', 'Spróbuj innego słowa.');
+      if (mode === 'history') return empty('Historia jest pusta', 'Odwiedzone strony pojawią się tutaj.');
+      if (mode === 'bookmarks') return empty('Brak zakładek', 'Dodaj stronę gwiazdką w pasku adresu albo Ctrl+D.');
+      return empty('Brak zapisanych haseł', 'Po zalogowaniu się na stronie Larp zaproponuje zapisanie hasła.');
+    }
+    if (mode === 'passwords') { items.forEach((c) => list.appendChild(passwordRow(c))); return; }
+    if (mode === 'bookmarks') { items.forEach((i) => list.appendChild(linkRow(i))); return; }
+    let lastDay = '';
+    for (const i of items.slice(0, 2000)) {
+      const d = new Date(i.last_visit * 1000);
+      const label = dayLabel(d);
+      if (label !== lastDay) { list.appendChild(el('h2', '', label)); lastDay = label; }
+      list.appendChild(linkRow(i, d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })));
+    }
+  }
+
+  q.addEventListener('input', render);
+  document.getElementById('clear').onclick = () => {
+    if (confirm('Wyczyścić całą historię przeglądania?')) {
+      send('history-clear');
+      DATA.history = [];
+      render();
+    }
+  };
+  render();
+</script>
+</body>
+</html>

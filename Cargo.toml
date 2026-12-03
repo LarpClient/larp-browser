@@ -1,0 +1,51 @@
+[package]
+name = "larp-browser"
+version = "0.2.0"
+edition = "2021"
+
+[dependencies]
+tao = "0.38"
+wry = "0.58"
+# Brave's ad-block engine; without "single-thread" so it can load on a background thread.
+adblock = { version = "0.13", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = "3"
+# Unpacks extensions downloaded from the Chrome Web Store (.crx = header + zip).
+zip = { version = "2", default-features = false, features = ["deflate"] }
+# Decodes screenshots to copy them to the clipboard.
+png = "0.17"
+# SHA-1 for the leaked-password check (Have I Been Pwned range API).
+sha1_smol = "1"
+# Reads history from other browsers (Firefox places.sqlite, Chrome History).
+rusqlite = { version = "0.32", features = ["bundled"] }
+# Checks downloaded updates (SHA-256).
+sha2 = { version = "0.10", features = ["oid"] }
+rsa = { version = "0.9", default-features = false, features = ["std", "pem"] }
+ed25519-dalek = "2"
+base64 = "0.22"
+
+# Used to catch browser shortcuts (Ctrl+T, Ctrl+Tab, ...) inside WebView2,
+# which keeps some of them from ever reaching page scripts.
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_UI_Input_KeyboardAndMouse", "Win32_System_Com", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_Security_Cryptography", "Win32_Graphics_Dwm", "Win32_System_Diagnostics_ToolHelp", "Win32_System_ProcessStatus", "Win32_System_Threading", "Win32_UI_Shell", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Time", "Win32_UI_Shell_Common"] }
+
+# The installer (installer/) builds in the same workspace and embeds the
+# release larp-browser.exe.
+[workspace]
+members = [".", "installer"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+# Only for `cargo run --example make_icon` (generates assets/ icons from the logo).
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["webp", "png", "ico"] }
+
+[build-dependencies]
+winresource = "0.1"

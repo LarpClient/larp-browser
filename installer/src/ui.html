@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: #08080a; color: #f1f1f4; user-select: none;
+    font: 13.5px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  button { font: inherit; color: inherit; }
+  .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Drifting light, like the browser's home page */
+  .bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(80px); background: radial-gradient(circle, #fff, transparent 70%); }
+  .b1 { width: 420px; height: 420px; left: -160px; top: -200px; opacity: .14; animation: d1 18s ease-in-out infinite alternate; }
+  .b2 { width: 360px; height: 360px; right: -160px; bottom: -200px; opacity: .09; animation: d2 22s ease-in-out infinite alternate; }
+  @keyframes d1 { to { transform: translate(140px, 90px); } }
+  @keyframes d2 { to { transform: translate(-120px, -70px); } }
+
+  /* Title bar (drag to move) */
+  .title { position: relative; z-index: 2; height: 38px; display: flex; align-items: center; padding-left: 14px; gap: 8px; flex: none; }
+  .title img { width: 18px; height: 18px; }
+  .title span { color: #9b9ba6; font-size: 12px; flex: 1; }
+  .wb { width: 46px; height: 38px; border: 0; background: transparent; color: #b8b8c0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .12s; }
+  .wb:hover { background: #1f1f25; color: #fff; }
+  .wb.x:hover { background: #c42b1c; }
+
+  main { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 44px 26px; }
+  .screen { display: none; width: 100%; flex: 1; flex-direction: column; align-items: center; }
+  .screen.on { display: flex; animation: in .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes in { from { opacity: 0; transform: translateY(10px); } }
+
+  .logo { width: 92px; height: 92px; margin-top: 18px; filter: drop-shadow(0 0 20px rgba(255,255,255,.2)); animation: float 6s ease-in-out infinite;
+          transition: width .25s cubic-bezier(.2,.8,.2,1), height .25s cubic-bezier(.2,.8,.2,1), margin .25s; }
+  /* Options open: smaller logo so everything fits */
+  #welcome.compact .logo { width: 54px; height: 54px; margin-top: 2px; }
+  #welcome.compact h1 { margin-top: 6px; }
+  #welcome.compact .primary { margin-top: 14px; }
+  @keyframes float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+  h1 { font-size: 26px; font-weight: 700; margin-top: 14px; letter-spacing: .01em; }
+  h1 span { font-weight: 300; opacity: .55; }
+  .sub { color: #9b9ba6; margin-top: 6px; text-align: center; }
+
+  .primary {
+    margin-top: 22px; height: 42px; min-width: 200px; padding: 0 26px; border-radius: 21px; border: 0;
+    background: #f1f1f4; color: #0b0b0d; font-weight: 600; font-size: 14.5px; cursor: pointer;
+    box-shadow: 0 8px 26px rgba(255,255,255,.12); transition: transform .12s, background .15s, box-shadow .15s;
+  }
+  .primary:hover { background: #fff; box-shadow: 0 10px 30px rgba(255,255,255,.2); transform: translateY(-1px); }
+  .primary:active { transform: scale(.97); }
+  .primary.danger { background: #ff9a9a; box-shadow: 0 8px 26px rgba(255,120,120,.15); }
+  .ghost { margin-top: 10px; border: 0; background: transparent; color: #8b8b95; cursor: pointer; padding: 6px 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
+  .ghost:hover { color: #fff; background: #16161a; }
+  .ghost .ic { transition: transform .22s; }
+  .ghost.open .ic { transform: rotate(180deg); }
+
+  /* Options (expand) */
+  .opts { width: 100%; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s cubic-bezier(.2,.8,.2,1); }
+  .opts.open { grid-template-rows: 1fr; }
+  .opts > div { overflow: hidden; }
+  .card { margin-top: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 6px 14px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .row + .row { border-top: 1px solid rgba(255,255,255,.06); }
+  .row label { flex: 1; color: #d6d6dc; }
+  .path { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #2b2b33; background: #111114; color: #fff; font: inherit; font-size: 12.5px; outline: none; }
+  .path:focus { border-color: rgba(255,255,255,.4); }
+  .small { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2b2b33; background: transparent; cursor: pointer; flex: none; }
+  .small:hover { background: #fff; color: #000; }
+  .tog { width: 36px; height: 20px; border-radius: 10px; background: #3a3a42; position: relative; cursor: pointer; border: 0; flex: none; transition: background .2s; }
+  .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 7px; background: #9b9ba6; transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .2s; }
+  .tog.on { background: #f1f1f4; }
+  .tog.on::after { transform: translateX(16px); background: #0b0b0d; }
+
+  /* Progress */
+  .ring { position: relative; width: 120px; height: 120px; margin-top: 30px; }
+  .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 4; }
+  .ring .track { stroke: #1f1f25; }
+  .ring .bar { stroke: #fff; stroke-linecap: round; stroke-dasharray: 339.3; stroke-dashoffset: 339.3; transition: stroke-dashoffset .35s ease; }
+  .ring img { position: absolute; inset: 26px; width: 68px; height: 68px; }
+  .pct { font-size: 30px; font-weight: 200; margin-top: 14px; font-variant-numeric: tabular-nums; }
+  .status { color: #9b9ba6; margin-top: 4px; height: 20px; }
+
+  /* Done */
+  .check { width: 84px; height: 84px; margin-top: 34px; border-radius: 50%; background: #f1f1f4; display: flex; align-items: center; justify-content: center; animation: pop .45s cubic-bezier(.3,1.5,.5,1); }
+  .check svg { width: 42px; height: 42px; stroke: #0b0b0d; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .45s .25s ease-out forwards; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .err { width: 84px; height: 84px; margin-top: 34px; border-radius: 50%; background: #2a1518; color: #ff9a9a; display: flex; align-items: center; justify-content: center; font-size: 40px; animation: pop .4s cubic-bezier(.3,1.5,.5,1); }
+  .errmsg { color: #ff9a9a; margin-top: 8px; text-align: center; max-width: 420px; }
+  .links { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+  <div class="bg"><div class="blob b1"></div><div class="blob b2"></div></div>
+  <div class="title" id="drag">
+    <img src="__LOGO__" alt=""><span id="wtitle">Instalator Larp Browser</span>
+    <button class="wb" id="min" title="Minimalizuj"><svg class="ic" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+    <button class="wb x" id="close" title="Zamknij"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+  </div>
+  <main>
+    <!-- Install: welcome -->
+    <section class="screen" id="welcome">
+      <img class="logo" src="__LOGO_BIG__" alt="">
+      <h1>Larp<span> Browser</span></h1>
+      <p class="sub">Lekka przeglądarka. Szybka, prywatna, bez reklam.</p>
+      <button class="primary" id="install">Zainstaluj</button>
+      <button class="ghost" id="optbtn">Opcje instalacji <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="opts" id="opts"><div><div class="card">
+        <div class="row"><input class="path" id="dir" spellcheck="false"><button class="small" id="browse">Zmień…</button></div>
+        <div class="row"><label>Skrót na pulpicie</label><button class="tog on" data-k="desktop"></button></div>
+        <div class="row"><label>Skrót w menu Start</label><button class="tog on" data-k="startmenu"></button></div>
+        <div class="row"><label>Uruchom po instalacji</label><button class="tog on" data-k="launch"></button></div>
+      </div></div></div>
+    </section>
+
+    <!-- Uninstall: confirm -->
+    <section class="screen" id="confirm">
+      <img class="logo" src="__LOGO_BIG__" alt="" style="animation:none;opacity:.8">
+      <h1>Odinstalować Larp?</h1>
+      <p class="sub" id="udir"></p>
+      <div class="card" style="width:100%;margin-top:18px">
+        <div class="row"><label>Usuń też moje dane<br><span style="color:#77777f;font-size:12px">historia, zakładki, hasła, ustawienia</span></label><button class="tog" data-k="wipe"></button></div>
+      </div>
+      <button class="primary danger" id="uninstall">Odinstaluj</button>
+      <button class="ghost" id="cancel">Anuluj</button>
+    </section>
+
+    <!-- Working -->
+    <section class="screen" id="work">
+      <div class="ring">
+        <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54"/><circle class="bar" id="bar" cx="60" cy="60" r="54"/></svg>
+        <img src="__LOGO_BIG__" alt="">
+      </div>
+      <div class="pct" id="pct">0%</div>
+      <div class="status" id="status">Przygotowanie…</div>
+    </section>
+
+    <!-- Done -->
+    <section class="screen" id="done">
+      <div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h1 id="donetitle">Gotowe!</h1>
+      <p class="sub" id="donesub">Larp Browser jest zainstalowany.</p>
+      <button class="primary" id="launchbtn">Uruchom Larp Browser</button>
+      <button class="ghost" id="finish">Zamknij</button>
+    </section>
+
+    <!-- Error -->
+    <section class="screen" id="error">
+      <div class="err">!</div>
+      <h1>Coś poszło nie tak</h1>
+      <p class="errmsg" id="errmsg"></p>
+      <button class="primary" id="retry">Spróbuj ponownie</button>
+      <button class="ghost" id="errclose">Zamknij</button>
+    </section>
+  </main>
+<script>
+  const D = /*DATA*/null;
+  const send = (m) => window.ipc.postMessage(m);
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
+
+  // Window controls (the window has no system title bar)
+  $('drag').addEventListener('mousedown', (e) => { if (!e.target.closest('button') && e.button === 0) send('drag'); });
+  $('min').onclick = () => send('minimize');
+  $('close').onclick = () => send('close');
+
+  document.querySelectorAll('.tog').forEach((t) => t.onclick = () => t.classList.toggle('on'));
+  const opt = (k) => document.querySelector(`.tog[data-k="${k}"]`).classList.contains('on');
+
+  if (D.mode === 'install') {
+    $('dir').value = D.dir;
+    if (D.update) { $('install').textContent = 'Zaktualizuj'; $('wtitle').textContent = 'Aktualizacja Larp Browser'; }
+    show('welcome');
+  } else {
+    $('wtitle').textContent = 'Odinstalowywanie Larp Browser';
+    $('udir').textContent = D.dir;
+    show('confirm');
+  }
+
+  $('optbtn').onclick = () => {
+    $('opts').classList.toggle('open');
+    $('optbtn').classList.toggle('open');
+    $('welcome').classList.toggle('compact', $('opts').classList.contains('open'));
+  };
+  $('browse').onclick = () => send('browse');
+  window.setDir = (d) => { $('dir').value = d; };
+
+  let lastAction = null;
+  function startInstall() {
+    lastAction = startInstall;
+    show('work');
+    send('install:' + JSON.stringify({ dir: $('dir').value.trim(), desktop: opt('desktop'), startmenu: opt('startmenu') }));
+  }
+  function startUninstall() {
+    lastAction = startUninstall;
+    show('work');
+    send('uninstall:' + JSON.stringify({ wipe: opt('wipe') }));
+  }
+  $('install').onclick = startInstall;
+  $('uninstall').onclick = startUninstall;
+  $('cancel').onclick = () => send('close');
+  $('retry').onclick = () => lastAction && lastAction();
+  $('errclose').onclick = () => send('close');
+  $('finish').onclick = () => send('close');
+  $('launchbtn').onclick = () => send('launch');
+
+  // ---- From Rust ----
+  window.progress = (pct, text) => {
+    $('bar').style.strokeDashoffset = 339.3 * (1 - pct / 100);
+    $('pct').textContent = Math.round(pct) + '%';
+    $('status').textContent = text;
+  };
+  window.finished = (ok, message) => {
+    if (!ok) { $('errmsg').textContent = message; show('error'); return; }
+    if (D.mode === 'install') {
+      if (opt('launch')) { send('launch'); }
+      $('donesub').textContent = D.update ? 'Larp Browser jest zaktualizowany.' : 'Larp Browser jest zainstalowany.';
+    } else {
+      $('donetitle').textContent = 'Odinstalowano';
+      $('donesub').textContent = 'Larp Browser został usunięty z komputera.';
+      $('launchbtn').style.display = 'none';
+    }
+    show('done');
+  };
+</script>
+</body>
+</html>

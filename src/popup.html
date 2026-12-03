@@ -1,0 +1,530 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg: #121215; --bg2: #1c1c21; --bg3: #26262d; --line: #2a2a31; --text: #f1f1f4; --dim: #9b9ba6; --faint: #6d6d78; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); overflow: hidden; }
+  body { color: var(--text); font: 13px "Segoe UI Variable Text", "Segoe UI", sans-serif; user-select: none; }
+  button { font: inherit; color: inherit; }
+  body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #root { border: 1px solid var(--line); border-radius: 0 0 14px 14px; border-top: 0; padding: 6px; }
+  .view { display: none; }
+  .view.on { display: block; animation: drop .18s cubic-bezier(.2,.8,.2,1); }
+  @keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+
+  /* ---- Menu items ---- */
+  .item {
+    width: 100%; display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 10px;
+    border: 0; border-radius: 9px; background: transparent; cursor: pointer; text-align: left;
+    transition: background .12s;
+  }
+  .item:hover, .sec.open > .item { background: var(--bg2); }
+  .item .lbl { flex: 1; }
+  .item kbd { font: 11px "Segoe UI", sans-serif; color: var(--faint); }
+  .item .badge { font-size: 11px; font-weight: 700; background: #f1f1f4; color: #0b0b0d; border-radius: 9px; padding: 0 6px; line-height: 17px; }
+  .item .chev { width: 14px; height: 14px; color: var(--faint); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+  .sec.open > .item .chev { transform: rotate(90deg); color: var(--text); }
+  .sep { height: 1px; background: var(--line); margin: 6px 4px; }
+
+  /* Expandable body: animates its height smoothly (grid 0fr -> 1fr) */
+  .body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .24s cubic-bezier(.2,.8,.2,1); }
+  .sec.open > .body { grid-template-rows: 1fr; }
+  .body > div { overflow: hidden; }
+  .inner { padding: 4px 4px 8px 40px; display: flex; flex-direction: column; gap: 2px; opacity: 0; transition: opacity .18s; }
+  .sec.open .inner { opacity: 1; transition-delay: .06s; }
+
+  .link {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer;
+    color: #d6d6dc; border: 0; background: transparent; width: 100%; text-align: left;
+  }
+  .link:hover { background: var(--bg2); color: #fff; }
+  .link .t { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .link .h { color: var(--faint); font-size: 11px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link.strong { color: #fff; font-weight: 600; }
+  .note { color: var(--faint); font-size: 12px; padding: 4px 8px; }
+  .stat { display: flex; justify-content: space-between; padding: 5px 8px; color: var(--dim); }
+  .stat b { color: #fff; font-variant-numeric: tabular-nums; }
+
+  /* Switch */
+  .switch { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; cursor: pointer; border-radius: 7px; }
+  .switch:hover { background: var(--bg2); }
+  .tog { width: 34px; height: 20px; border-radius: 10px; background: #3a3a42; position: relative; transition: background .2s; flex: none; }
+  .tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 7px; background: #9b9ba6; transition: transform .22s cubic-bezier(.3,1.4,.5,1), background .2s; }
+  .tog.on { background: #f1f1f4; }
+  .tog.on::after { transform: translateX(14px); background: #0b0b0d; }
+
+  .dlrow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; }
+  .dlrow .t { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .dlrow .s { color: var(--faint); font-size: 11px; flex: none; }
+
+  /* ---- Zoom row, 3-way switch, find bar ---- */
+  .zoomrow { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 6px 0 10px; }
+  .zoomrow .zl { flex: 1; display: flex; align-items: center; gap: 12px; }
+  .zb, .zv { height: 28px; border: 1px solid var(--line); background: transparent; border-radius: 8px; cursor: pointer; transition: background .12s; }
+  .zb { width: 30px; font-size: 16px; } .zv { min-width: 58px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .zb:hover, .zv:hover { background: #fff; color: #000; }
+  .seg3 { display: flex; background: #1a1a1f; border-radius: 9px; padding: 3px; gap: 2px; margin: 2px 4px 4px; }
+  .seg3 button { flex: 1; border: 0; background: transparent; color: #b8b8c0; padding: 6px 4px; border-radius: 7px; cursor: pointer; }
+  .seg3 button.on { background: #f1f1f4; color: #0b0b0d; font-weight: 600; }
+  .find { display: flex; align-items: center; gap: 6px; padding: 4px; }
+  .find input { flex: 1; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #2b2b33; background: #0e0e11; color: #fff; font: inherit; outline: none; }
+  .find input:focus { border-color: rgba(255,255,255,.45); }
+  .find .cnt { min-width: 56px; text-align: center; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .find .cnt.none { color: #ff9a9a; }
+  .fb { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .fb:hover { background: var(--bg2); }
+
+  /* ---- Tab menu / group menu / preview ---- */
+  #tabmenu.on, #groupmenu.on, #preview.on { animation-duration: .12s; }
+  .dot { width: 12px; height: 12px; border-radius: 6px; flex: none; margin: 0 3px; }
+  .gname { width: 100%; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #2b2b33; background: #0e0e11; color: #fff; font: inherit; outline: none; }
+  .gname:focus { border-color: rgba(255,255,255,.4); }
+  .swatches { display: flex; gap: 8px; padding: 8px 10px 4px; flex-wrap: wrap; }
+  .sw { width: 22px; height: 22px; border-radius: 11px; border: 2px solid transparent; cursor: pointer; transition: transform .12s; }
+  .sw:hover { transform: scale(1.12); }
+  .sw.on { border-color: #fff; }
+  .pv img { width: 100%; height: 160px; object-fit: cover; object-position: top; border-radius: 9px; display: block; background: #0b0b0d; }
+  .pvempty { height: 90px; border-radius: 9px; background: #1a1a1f; color: #8b8b95; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; font-size: 12px; }
+  .pvt { margin: 8px 4px 2px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pvu { margin: 0 4px 4px; color: #8b8b95; font-size: 11.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* ---- Password prompt ---- */
+  .prompt { padding: 10px 8px 6px; }
+  .prompt .top { display: flex; gap: 12px; align-items: flex-start; }
+  .key {
+    width: 38px; height: 38px; border-radius: 11px; background: #f1f1f4; color: #0b0b0d; flex: none;
+    display: flex; align-items: center; justify-content: center; animation: pop .35s cubic-bezier(.3,1.5,.5,1);
+  }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+  .prompt h3 { font-size: 14px; font-weight: 600; }
+  .prompt p { color: var(--dim); margin-top: 3px; }
+  .fields { margin: 12px 0 4px; background: var(--bg2); border-radius: 10px; padding: 4px 12px; }
+  .f { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+  .f + .f { border-top: 1px solid var(--line); }
+  .f span { color: var(--faint); }
+  .f b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rem { display: flex; align-items: center; gap: 8px; margin: 14px 2px 0; color: var(--dim); cursor: pointer; }
+  .rem input { accent-color: #f1f1f4; width: 15px; height: 15px; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { height: 32px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: transparent; cursor: pointer; transition: background .15s, transform .1s; }
+  .btn:hover { background: var(--bg2); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: #f1f1f4; color: #0b0b0d; border-color: #f1f1f4; font-weight: 600; margin-left: auto; }
+  .btn.primary:hover { background: #fff; }
+  .acc { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; text-align: left; }
+  .acc:hover { background: var(--bg2); }
+  .acc .av { width: 26px; height: 26px; border-radius: 13px; background: #f1f1f4; color: #0b0b0d; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+  .acc .u { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc .d { color: var(--faint); font-size: 11px; }
+  .perms { margin: 12px 0 4px; background: var(--bg2); border-radius: 10px; padding: 6px 12px; max-height: 190px; overflow: auto; }
+  .perms div { padding: 5px 0; color: var(--dim); }
+  .perms div + div { border-top: 1px solid var(--line); }
+  .perms .warn { color: #fff; font-weight: 600; }
+  .pwhead { padding: 6px 10px 4px; color: var(--faint); font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="view" id="menu"></div>
+  <div class="view" id="prompt"></div>
+  <div class="view" id="tabmenu"></div>
+  <div class="view" id="groupmenu"></div>
+  <div class="view" id="preview"></div>
+  <div class="view" id="find"></div>
+  <div class="view" id="permission"></div>
+  <div class="view" id="bmmenu"></div>
+  <div class="view" id="pwpick"></div>
+  <div class="view" id="pwreveal"></div>
+  <div class="view" id="extinstall"></div>
+</div>
+<script>
+  const send = (m) => window.ipc.postMessage(m);
+  const root = document.getElementById('root');
+  const ICON = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+    down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    shield: '<path d="M12 3 4.5 6v6c0 4.6 3.2 7.8 7.5 9 4.3-1.2 7.5-4.4 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+    power: '<path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
+    cam: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    pin2: '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    mask: '<path d="M3 10c3-1 6-1 9 1 3-2 6-2 9-1-.5 4-2.5 6-5 6-2 0-3-1.5-4-3-1 1.5-2 3-4 3-2.5 0-4.5-2-5-6z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    wand: '<path d="m4 20 11-11M14 4v3M18.5 5.5l-2 2M20 10h-3M12.5 7.5l4 4"/>',
+    moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+    mute: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
+    speaker: '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>',
+    copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>',
+    undo: '<path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>',
+    close: '<path d="M7 7l10 10M17 7 7 17"/>',
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+    puzzle: '<path d="M10 4.5a2 2 0 1 1 4 0V6h3a1 1 0 0 1 1 1v3h-1.5a2 2 0 1 0 0 4H18v3a1 1 0 0 1-1 1h-3v-1.5a2 2 0 1 0-4 0V18H7a1 1 0 0 1-1-1v-3h1.5a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3z"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/>',
+  };
+  const svg = (name, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[name]}</svg>`;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB';
+
+  // Tell Larp how big the popup is (it sizes the window to fit, also while a section animates open).
+  new ResizeObserver(() => {
+    const r = root.getBoundingClientRect();
+    send('popup-size:' + Math.ceil(r.width) + 'x' + Math.ceil(r.height));
+  }).observe(root);
+
+  let closing = false;
+  function close() { if (!closing) { closing = true; send('popup-close'); } }
+  window.addEventListener('blur', close);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    // Enter = "Zapisz" in the password question
+    if (e.key === 'Enter' && document.getElementById('prompt').classList.contains('on')) act('pw-accept');
+  });
+  function act(cmd) { send(cmd); close(); }
+
+  function show(id) {
+    closing = false;
+    for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id);
+  }
+
+  // ---- Menu ----
+  const openSections = new Set();
+  function item(icon, label, extra, cmd) {
+    return `<button class="item" data-cmd="${esc(cmd || '')}">${svg(icon)}<span class="lbl">${label}</span>${extra || ''}</button>`;
+  }
+  function section(key, icon, label, extra, inner) {
+    return `<div class="sec${openSections.has(key) ? ' open' : ''}" data-key="${key}">
+      <button class="item toggle">${svg(icon)}<span class="lbl">${label}</span>${extra || ''}${svg('chev', 'ic chev')}</button>
+      <div class="body"><div><div class="inner">${inner}</div></div></div></div>`;
+  }
+  const link = (cmd, text, hint, strong) =>
+    `<button class="link${strong ? ' strong' : ''}" data-cmd="${esc(cmd)}"><span class="t">${esc(text)}</span>${hint ? `<span class="h">${esc(hint)}</span>` : ''}</button>`;
+
+  window.showMenu = (d) => {
+    document.body.classList.toggle('no-anim', d.animations === false);
+    const recent = d.recent.map((r) => link('open:' + r.url, r.title || host(r.url), host(r.url))).join('')
+      || '<div class="note">Historia jest pusta</div>';
+    const bms = d.bookmarks.map((b) => link('open:' + b.url, b.title, host(b.url))).join('')
+      || '<div class="note">Brak zakładek</div>';
+    const dls = d.downloads.map((x) => `<div class="dlrow"><span class="t">${esc(x.name)}</span><span class="s">${
+      x.state === 'active' ? (x.total > 0 ? Math.round(100 * x.received / x.total) + '%' : mb(x.received))
+      : x.state === 'done' ? 'gotowe' : x.state === 'cancelled' ? 'anulowano' : 'błąd'}</span></div>`).join('')
+      || '<div class="note">Nic nie pobrano w tej sesji</div>';
+    const ab = d.adblock;
+
+    document.getElementById('menu').innerHTML =
+      item('plus', 'Nowa karta', '<kbd>Ctrl+T</kbd>', 'newtab') +
+      item('mask', 'Nowa karta prywatna', '<kbd>Ctrl+Shift+N</kbd>', 'privatetab') +
+      (d.canRestore ? item('undo', 'Przywróć zamkniętą kartę', '<kbd>Ctrl+Shift+T</kbd>', 'restoretab') : '') +
+      `<div class="zoomrow"><span class="zl">${svg('search')}Powiększenie</span>
+        <button class="zb" data-cmd="zoom-out" data-stay="1">−</button><button class="zv" data-cmd="zoom-reset" data-stay="1">${Math.round(d.zoom * 100)}%</button><button class="zb" data-cmd="zoom-in" data-stay="1">+</button></div>` +
+      '<div class="sep"></div>' +
+      section('tools', 'wand', 'Narzędzia strony', '',
+        link('find', 'Szukaj na stronie', 'Ctrl+F') +
+        link('screenshot', 'Zrzut ekranu: widoczna część') +
+        link('screenshot-full', 'Zrzut ekranu: cała strona') +
+        link('screenshot-area', 'Zrzut ekranu: zaznacz fragment', 'Ctrl+Shift+S') +
+        (d.isWeb ? link('translate', 'Przetłumacz na polski') : '') +
+        link('reader', 'Tryb czytania', 'F9') +
+        link('pip', 'Obraz w obrazie (film w małym oknie)')) +
+      section('dark', 'moon', 'Tryb ciemny stron', `<span class="badge">${{ off: 'wył.', auto: 'auto', force: 'zawsze' }[d.dark] || ''}</span>`,
+        `<div class="seg3">${[['off', 'Wyłączony'], ['auto', 'Automatyczny'], ['force', 'Zawsze']].map(([v, t]) =>
+          `<button class="${d.dark === v ? 'on' : ''}" data-cmd="dark-mode:${v}" data-stay="1">${t}</button>`).join('')}</div>` +
+        '<div class="note">Automatyczny: strony, które mają ciemny wygląd, go użyją. Zawsze: jasne strony też są przyciemniane.</div>' +
+        (d.dark === 'force' && d.isWeb ? link('dark-site', d.darkSiteOff ? 'Przyciemniaj tę stronę' : 'Nie przyciemniaj tej strony') : '')) +
+      section('history', 'history', 'Historia', '', recent +
+        link('history', 'Pokaż całą historię', 'Ctrl+H', true)) +
+      section('bookmarks', 'star', 'Zakładki', '', (d.page.canBookmark
+        ? link('bookmark', d.page.bookmarked ? 'Usuń tę stronę z zakładek' : 'Dodaj tę stronę do zakładek', 'Ctrl+D', true) : '') +
+        bms + link('bookmarks', 'Wszystkie zakładki', 'Ctrl+Shift+B', true)) +
+      section('passwords', 'key', 'Hasła', d.passwords.count ? `<span class="badge">${d.passwords.count}</span>` : '',
+        `<div class="stat"><span>Zapisane hasła</span><b>${d.passwords.count}</b></div>` +
+        `<div class="switch" data-cmd="pw-offer:${d.passwords.offer ? 'off' : 'on'}"><span>Proponuj zapisywanie haseł</span><span class="tog${d.passwords.offer ? ' on' : ''}"></span></div>` +
+        link('passwords', 'Zarządzaj hasłami', '', true)) +
+      section('downloads', 'down', 'Pobrane pliki', d.downloads.some((x) => x.state === 'active') ? '<span class="badge">↓</span>' : '',
+        dls + link('dl-panel', 'Pokaż panel pobierania', '', true) + link('dl-folder', 'Otwórz folder Pobrane')) +
+      section('adblock', 'shield', 'Blokowanie reklam', `<span class="badge">${ab.on ? ab.page : 'wył.'}</span>`,
+        `<div class="switch" data-cmd="toggleadblock"><span>Blokuj reklamy i trackery</span><span class="tog${ab.on ? ' on' : ''}"></span></div>` +
+        `<div class="stat"><span>Na tej stronie</span><b>${ab.page}</b></div>` +
+        `<div class="stat"><span>W tej sesji</span><b>${ab.total.toLocaleString('pl-PL')}</b></div>` +
+        `<div class="stat"><span>Reguł filtrów</span><b>${ab.rules ? ab.rules.toLocaleString('pl-PL') : 'wczytywanie…'}</b></div>` +
+        '<div class="note">EasyList, EasyPrivacy, polskie filtry</div>') +
+      '<div class="sep"></div>' +
+      section('memory', 'chip', 'Pamięć', `<span class="badge">${d.memory.used >= 1024 ? (d.memory.used / 1024).toFixed(1).replace('.', ',') + ' GB' : d.memory.used + ' MB'}</span>`,
+        `<div class="stat"><span>Larp używa teraz</span><b>${d.memory.used.toLocaleString('pl-PL')} MB</b></div>` +
+        `<div class="stat"><span>Limit</span><b>${d.memory.limit ? d.memory.limit.toLocaleString('pl-PL') + ' MB' : 'brak'}</b></div>` +
+        link('free-memory', 'Zwolnij pamięć teraz', 'zamraża karty w tle', true) + link('settings', 'Ustaw limit RAM')) +
+      item('puzzle', 'Rozszerzenia', '', 'extensions') +
+      item('chip', 'Menedżer zadań', '<kbd>Shift+Esc</kbd>', 'tasks') +
+      (d.update ? item('down', `Zainstaluj aktualizację ${esc(d.update)}`, '<span class="badge">nowa</span>', 'update-install') : '') +
+      item('gear', 'Ustawienia', '<kbd>Ctrl+,</kbd>', 'settings') +
+      section('about', 'info', 'O Larp Browser', '',
+        `<div class="stat"><span>Wersja</span><b>${esc(d.version)}</b></div>` +
+        '<div class="stat"><span>Silnik</span><b>WebView2 · Rust</b></div>') +
+      item('power', 'Zamknij Larp', '<kbd>Ctrl+Shift+Q</kbd>', 'quit');
+    show('menu');
+  };
+
+  document.getElementById('menu').addEventListener('click', (e) => {
+    const toggle = e.target.closest('.toggle');
+    if (toggle) {
+      const sec = toggle.parentElement, key = sec.dataset.key;
+      sec.classList.toggle('open');
+      sec.classList.contains('open') ? openSections.add(key) : openSections.delete(key);
+      return;
+    }
+    const b = e.target.closest('[data-cmd]');
+    if (!b || !b.dataset.cmd) return;
+    const cmd = b.dataset.cmd;
+    // Buttons that change something in place and keep the menu open
+    if (b.dataset.stay) {
+      send(cmd);
+      if (cmd.startsWith('zoom')) {
+        const v = document.querySelector('.zv'); const cur = parseInt(v.textContent) / 100;
+        const steps = [0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+        let i = steps.findIndex((s) => s >= cur - 0.001); if (i < 0) i = steps.length - 1;
+        const z = cmd === 'zoom-reset' ? 1 : cmd === 'zoom-in' ? steps[Math.min(steps.length - 1, Math.abs(steps[i] - cur) < 0.001 ? i + 1 : i)] : steps[Math.max(0, i - 1)];
+        v.textContent = Math.round(z * 100) + '%';
+      }
+      if (cmd.startsWith('dark-mode:')) b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      return;
+    }
+    // Switches flip in place and keep the menu open
+    if (b.classList.contains('switch')) {
+      const t = b.querySelector('.tog'); t.classList.toggle('on');
+      send(cmd);
+      if (cmd.startsWith('pw-offer:')) b.dataset.cmd = 'pw-offer:' + (t.classList.contains('on') ? 'off' : 'on');
+      return;
+    }
+    act(cmd);
+  });
+
+  // ---- "Save password?" ----
+  window.showPrompt = (p) => {
+    document.getElementById('prompt').innerHTML = `
+      <div class="prompt">
+        <div class="top"><div class="key">${svg('key')}</div>
+          <div><h3>${p.update ? 'Zaktualizować hasło?' : 'Zapisać hasło?'}</h3>
+          <p>Larp zapamięta je i uzupełni przy następnym logowaniu.</p></div></div>
+        <div class="fields">
+          <div class="f"><span>Strona</span><b>${esc(host(p.origin))}</b></div>
+          <div class="f"><span>Użytkownik</span><b>${esc(p.username || '(bez nazwy)')}</b></div>
+          <div class="f"><span>Hasło</span><b>••••••••</b></div>
+        </div>
+        <div class="btns">
+          <button class="btn" data-cmd="pw-never">Nigdy dla tej strony</button>
+          <button class="btn" data-cmd="pw-dismiss">Nie teraz</button>
+          <button class="btn primary" data-cmd="pw-accept">${p.update ? 'Aktualizuj' : 'Zapisz'}</button>
+        </div>
+      </div>`;
+    show('prompt');
+  };
+  document.getElementById('prompt').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cmd]');
+    if (b) act(b.dataset.cmd);
+  });
+
+  // ---- Tab right-click menu ----
+  window.showTabMenu = (d) => {
+    const it = (icon, label, cmd, kbd) => `<button class="item" data-cmd="${esc(cmd)}">${svg(icon)}<span class="lbl">${label}</span>${kbd ? `<kbd>${kbd}</kbd>` : ''}</button>`;
+    let groupItems = it('plus', 'Dodaj do nowej grupy', 'group-new:' + d.id);
+    for (const g of d.groups) {
+      if (g.id !== d.group) groupItems += `<button class="item" data-cmd="group-add:${d.id}:${g.id}"><span class="dot" style="background:${esc(g.color)}"></span><span class="lbl">Dodaj do: ${esc(g.name)}</span></button>`;
+    }
+    if (d.group) groupItems += it('close', 'Usuń z grupy', 'group-remove:' + d.id);
+    document.getElementById('tabmenu').innerHTML =
+      it(d.muted ? 'speaker' : 'mute', d.muted ? 'Włącz dźwięk karty' : 'Wycisz kartę', 'mute:' + d.id) +
+      it('pin', d.pinned ? 'Odepnij kartę' : 'Przypnij kartę', 'pin:' + d.id) +
+      it('copy', 'Duplikuj kartę', 'duplicate:' + d.id) +
+      '<div class="sep"></div>' + groupItems + '<div class="sep"></div>' +
+      (d.canRestore ? it('undo', 'Przywróć zamkniętą kartę', 'restoretab', 'Ctrl+Shift+T') : '') +
+      it('close', 'Zamknij inne karty', 'closeothers:' + d.id) +
+      it('close', 'Zamknij karty po prawej', 'closeright:' + d.id) +
+      it('close', 'Zamknij kartę', 'close:' + d.id, 'Ctrl+W');
+    show('tabmenu');
+  };
+  document.getElementById('tabmenu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cmd]'); if (b) act(b.dataset.cmd);
+  });
+
+  // ---- Group menu (right click on a group label) ----
+  window.showGroupMenu = (d) => {
+    const g = d.group;
+    document.getElementById('groupmenu').innerHTML = `
+      <div style="padding:8px 8px 4px"><input id="gname" class="gname" value="${esc(g.name)}" spellcheck="false" maxlength="30"></div>
+      <div class="swatches">${d.colors.map((c) => `<button class="sw${c === g.color ? ' on' : ''}" data-color="${esc(c)}" style="background:${esc(c)}"></button>`).join('')}</div>
+      <div class="sep"></div>
+      <button class="item" data-cmd="group-toggle:${g.id}">${svg('chev')}<span class="lbl">${g.collapsed ? 'Rozwiń grupę' : 'Zwiń grupę'}</span></button>
+      <button class="item" data-cmd="group-ungroup:${g.id}">${svg('close')}<span class="lbl">Rozgrupuj</span></button>
+      <button class="item" data-cmd="group-close:${g.id}">${svg('close')}<span class="lbl">Zamknij grupę</span></button>`;
+    const input = document.getElementById('gname');
+    const rename = () => { if (input.value.trim() && input.value !== g.name) { g.name = input.value; send('group-rename:' + g.id + ':' + input.value); } };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { rename(); close(); } });
+    input.addEventListener('change', rename);
+    document.querySelectorAll('#groupmenu .sw').forEach((b) => b.onclick = () => {
+      document.querySelectorAll('#groupmenu .sw').forEach((x) => x.classList.toggle('on', x === b));
+      send('group-color:' + g.id + ':' + b.dataset.color);
+    });
+    show('groupmenu');
+    setTimeout(() => input.select(), 50);
+  };
+  document.getElementById('groupmenu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cmd]'); if (b) { const n = document.getElementById('gname'); if (n) n.dispatchEvent(new Event('change')); act(b.dataset.cmd); }
+  });
+
+  // ---- Bookmark right-click menu ----
+  window.showBookmarkMenu = (b) => {
+    const it = (icon, label, cmd) => `<button class="item" data-cmd="${esc(cmd)}">${svg(icon)}<span class="lbl">${label}</span></button>`;
+    document.getElementById('bmmenu').innerHTML = `
+      <div style="padding:8px 8px 4px"><input id="bmname" class="gname" value="${esc(b.title)}" spellcheck="false" maxlength="120" title="Nazwa zakładki — Enter zapisuje"></div>
+      <div class="note" style="padding:0 10px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.url)}</div>
+      <div class="sep"></div>
+      ${it('chev', 'Otwórz', 'open:' + b.url)}
+      ${it('plus', 'Otwórz w nowej karcie', 'opennew:' + b.url)}
+      ${it('mask', 'Otwórz w karcie prywatnej', 'openprivate:' + b.url)}
+      <div class="sep"></div>
+      ${it('close', 'Usuń zakładkę', 'bookmark-delete:' + b.url)}`;
+    const input = document.getElementById('bmname');
+    const rename = () => {
+      const t = input.value.trim();
+      if (t && t !== b.title) { b.title = t; send('bookmark-rename:' + JSON.stringify({ url: b.url, title: t })); }
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { rename(); close(); } });
+    input.addEventListener('change', rename);
+    show('bmmenu');
+    setTimeout(() => input.select(), 50);
+  };
+  document.getElementById('bmmenu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cmd]');
+    if (!b) return;
+    document.getElementById('bmname').dispatchEvent(new Event('change')); // keep a typed name
+    act(b.dataset.cmd);
+  });
+
+  // ---- A site asks for a permission ----
+  window.showPermission = (p) => {
+    const icon = { camera: 'cam', microphone: 'mic', geolocation: 'pin2', notifications: 'bell' }[p.kind] || 'shield';
+    document.getElementById('permission').innerHTML = `
+      <div class="prompt">
+        <div class="top"><div class="key">${svg(icon)}</div>
+          <div><h3>${esc(host(p.origin))}</h3><p>chce uzyskać dostęp: <b style="color:#fff">${esc(p.label)}</b></p></div></div>
+        ${p.private ? '<div class="rem">🕶 Karta prywatna — decyzja obowiązuje tylko do jej zamknięcia</div>' : '<label class="rem"><input type="checkbox" id="premember" checked> Zapamiętaj dla tej strony</label>'}
+        <div class="btns">
+          <button class="btn" id="pblock">Blokuj</button>
+          <button class="btn primary" id="pallow">Zezwól</button>
+        </div>
+      </div>`;
+    const rem = () => { const c = document.getElementById('premember'); return !!(c && c.checked); };
+    document.getElementById('pallow').onclick = () => { closing = true; send('perm-allow:' + p.request + ':' + rem()); };
+    document.getElementById('pblock').onclick = () => { closing = true; send('perm-block:' + p.request + ':' + rem()); };
+    show('permission');
+  };
+
+  // ---- Find in page (Ctrl+F) ----
+  window.showFind = (q) => {
+    const box = document.getElementById('find');
+    if (!box.firstChild) {
+      box.innerHTML = `<div class="find">${svg('search')}<input id="fq" placeholder="Szukaj na stronie" spellcheck="false">
+        <span class="cnt" id="fcnt"></span>
+        <button class="fb" id="fprev" title="Poprzedni (Shift+Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+        <button class="fb" id="fnext" title="Następny (Enter)"><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button class="fb" id="fclose" title="Zamknij (Esc)">${svg('close')}</button></div>`;
+      const input = document.getElementById('fq');
+      let t = null;
+      input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => send('find:' + input.value), 120); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); send(e.shiftKey ? 'find-prev' : 'find-next'); }
+        if (e.key === 'Escape') { e.stopPropagation(); send('find-close'); }
+      });
+      document.getElementById('fnext').onclick = () => send('find-next');
+      document.getElementById('fprev').onclick = () => send('find-prev');
+      document.getElementById('fclose').onclick = () => send('find-close');
+    }
+    const input = document.getElementById('fq');
+    input.value = q || '';
+    document.getElementById('fcnt').textContent = '';
+    show('find');
+    setTimeout(() => { input.focus(); input.select(); if (input.value) send('find:' + input.value); }, 30);
+  };
+  window.findResult = (i, n) => {
+    const c = document.getElementById('fcnt');
+    if (!c) return;
+    const q = document.getElementById('fq').value;
+    c.textContent = q ? (n ? i + ' z ' + n : 'Brak') : '';
+    c.classList.toggle('none', !!q && !n);
+  };
+
+  // ---- Tab hover preview ----
+  window.showPreview = (d) => {
+    document.getElementById('preview').innerHTML = `
+      <div class="pv">
+        ${d.image ? `<img src="${d.image}" alt="">` : `<div class="pvempty">${d.sleeping ? 'Karta uśpiona — wczyta się po kliknięciu' : 'Brak podglądu'}</div>`}
+        <div class="pvt">${d.private ? '🕶 ' : ''}${esc(d.title)}</div>
+        <div class="pvu">${esc(d.url)}${d.sleeping ? ' · uśpiona' : d.suspended ? ' · zamrożona (oszczędza pamięć)' : ''}</div>
+      </div>`;
+    show('preview');
+  };
+
+  // ---- Saved logins under a login field (shown by Larp, outside the page) ----
+  window.showPwPick = (d) => {
+    document.getElementById('pwpick').innerHTML =
+      `<div class="pwhead">${svg('key')} Zapisane loginy · ${esc(d.host)}</div>` +
+      d.accounts.map((a) => `<button class="acc" data-id="${esc(a.id)}"><span class="av">${esc((a.user || '?')[0].toUpperCase())}</span>
+        <span><div class="u">${esc(a.user || '(bez nazwy)')}</div><div class="d">••••••••</div></span></button>`).join('');
+    const box = document.getElementById('pwpick');
+    box.onmousedown = () => send('pwpick-hold');
+    box.onclick = (e) => { const b = e.target.closest('.acc'); if (b) act('pw-pick:' + d.tab + ':' + b.dataset.id); };
+    show('pwpick');
+  };
+
+  // ---- Confirm before showing a saved password (Larp-side, a page can't click it) ----
+  window.showPwReveal = (d) => {
+    document.getElementById('pwreveal').innerHTML = `
+      <div class="prompt">
+        <div class="top"><div class="key">${svg('key')}</div>
+          <div><h3>Pokazać hasło?</h3><p>${esc(d.user || '(bez nazwy)')} · ${esc(d.host)}</p></div></div>
+        <div class="btns">
+          <button class="btn" id="rvno">Anuluj</button>
+          <button class="btn primary" id="rvok">Pokaż hasło</button>
+        </div>
+      </div>`;
+    document.getElementById('rvno').onclick = () => close();
+    document.getElementById('rvok').onclick = () => act('pw-reveal-ok:' + d.tab + ':' + d.id);
+    show('pwreveal');
+  };
+
+  // ---- "Add extension?" (after the download and signature check) ----
+  window.showExtInstall = (d) => {
+    const perms = d.permissions.length
+      ? d.permissions.map((p, i) => `<div class="${i === 0 && /WSZYSTKICH|debugger|programami/i.test(p) ? 'warn' : ''}">${esc(p)}</div>`).join('')
+      : '<div>Nie prosi o żadne specjalne uprawnienia</div>';
+    document.getElementById('extinstall').innerHTML = `
+      <div class="prompt">
+        <div class="top"><div class="key">${svg('puzzle')}</div>
+          <div><h3>Dodać „${esc(d.name)}”?</h3><p>Wersja ${esc(d.version || '?')} · podpis sprawdzony. Rozszerzenie będzie mogło:</p></div></div>
+        <div class="perms">${perms}</div>
+        <div class="btns">
+          <button class="btn" id="exno">Anuluj</button>
+          <button class="btn primary" id="exok">Dodaj rozszerzenie</button>
+        </div>
+      </div>`;
+    document.getElementById('exno').onclick = () => { closing = true; send('ext-cancel'); };
+    document.getElementById('exok').onclick = () => { closing = true; send('ext-confirm'); };
+    show('extinstall');
+  };
+
+  // First content, filled in by Larp when it creates this window.
+  /*INIT*/
+</script>
+</body>
+</html>

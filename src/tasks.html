@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Menedżer zadań</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b0d; color: #f1f1f4; font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 14px 32px;
+    background: rgba(11,11,13,.85); backdrop-filter: blur(12px); border-bottom: 1px solid #1f1f25; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; text-decoration: none; color: #fff; }
+  .brand img { width: 26px; height: 26px; }
+  header h1 { font-size: 16px; font-weight: 400; color: #9b9ba6; margin: 0; }
+  .total { margin-left: auto; color: #9b9ba6; }
+  .total b { color: #fff; font-size: 18px; font-variant-numeric: tabular-nums; }
+  main { max-width: 1000px; margin: 0 auto; padding: 22px 32px 60px; }
+  h2 { font-size: 13px; color: #77777f; text-transform: uppercase; letter-spacing: .1em; margin: 18px 0 10px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; background: #131317; border: 1px solid #1f1f25; border-radius: 14px; overflow: hidden; }
+  th { text-align: left; font-weight: 600; color: #8b8b95; font-size: 12px; padding: 10px 14px; border-bottom: 1px solid #1f1f25; }
+  td { padding: 9px 14px; border-top: 1px solid #1a1a1f; }
+  tr:hover td { background: #17171c; }
+  .t { display: flex; align-items: center; gap: 10px; max-width: 420px; }
+  .t img { width: 16px; height: 16px; flex: none; }
+  .t span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .st { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; border: 1px solid; white-space: nowrap; }
+  .st.active { color: #81c995; border-color: #81c99555; }
+  .st.bg { color: #d6d6dc; border-color: #ffffff22; }
+  .st.frozen { color: #8ab4f8; border-color: #8ab4f855; }
+  .st.sleep { color: #77777f; border-color: #77777f55; }
+  .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid #2b2b33; background: transparent; color: #d6d6dc;
+    font: inherit; font-size: 12px; cursor: pointer; transition: background .12s, color .12s; }
+  button:hover { background: #fff; color: #000; }
+  button.danger:hover { background: #ff9a9a; }
+  .bar { height: 4px; background: #22222a; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #f1f1f4; border-radius: 2px; transition: width .4s; }
+  .note { color: #77777f; font-size: 12.5px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="http://larp.localhost/home"><img src="/logo.png" alt="">Larp</a>
+  <h1>Menedżer zadań</h1>
+  <div class="total">Larp używa <b id="total">…</b></div>
+</header>
+<main>
+  <h2>Karty</h2>
+  <table><thead><tr><th>Karta</th><th>Stan</th><th class="num">Pamięć strony</th><th></th></tr></thead><tbody id="tabs"></tbody></table>
+  <div class="note">„Pamięć strony” to pamięć skryptów JavaScript strony. Zamrożone i uśpione karty prawie nie zużywają pamięci.</div>
+  <h2>Procesy</h2>
+  <table><thead><tr><th>Proces</th><th class="num">PID</th><th class="num">Pamięć</th></tr></thead><tbody id="procs"></tbody></table>
+  <div class="note">Larp (interfejs) to sama aplikacja w Rust. Procesy msedgewebview2 to silnik WebView2: strony, grafika, sieć.</div>
+</main>
+<script>
+  const send = ((post, key) => (m) => post(key + '|' + m))(window.ipc.postMessage.bind(window.ipc), '__IPC_TOKEN__');
+  document.currentScript.remove(); // the page key stays only in this closure
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (mb) => mb >= 1024 ? (mb / 1024).toFixed(2).replace('.', ',') + ' GB' : Math.round(mb) + ' MB';
+  const STATE = { active: ['Aktywna', 'active'], bg: ['W tle', 'bg'], frozen: ['Zamrożona', 'frozen'], sleep: ['Uśpiona', 'sleep'] };
+
+  // broken favicons disappear (no inline onerror: the page's CSP allows only Larp's own script)
+  document.addEventListener('error', (e) => { if (e.target.classList && e.target.classList.contains('fav')) e.target.remove(); }, true);
+  window.__tasks = (d) => {
+    document.getElementById('total').textContent = fmt(d.total);
+    const maxHeap = Math.max(1, ...d.tabs.map((t) => t.heap));
+    document.getElementById('tabs').innerHTML = d.tabs.map((t) => {
+      const [label, cls] = STATE[t.state];
+      return `<tr>
+        <td><div class="t">${t.favicon ? `<img src="${esc(t.favicon)}" class="fav">` : ''}<span title="${esc(t.url)}">${t.private ? '🕶 ' : ''}${esc(t.title)}</span></div></td>
+        <td><span class="st ${cls}">${label}</span></td>
+        <td class="num">${t.heap > 0 ? fmt(t.heap) : '—'}${t.heap > 0 ? `<div class="bar"><i style="width:${100 * t.heap / maxHeap}%"></i></div>` : ''}</td>
+        <td><div class="acts">
+          ${t.state !== 'active' ? `<button data-c="task-show:${t.id}">Pokaż</button>` : ''}
+          ${t.state === 'bg' ? `<button data-c="task-freeze:${t.id}">Zamroź</button>` : ''}
+          ${t.state === 'bg' || t.state === 'frozen' ? `<button data-c="task-sleep:${t.id}">Uśpij</button>` : ''}
+          <button class="danger" data-c="task-close:${t.id}">Zamknij</button></div></td></tr>`;
+    }).join('');
+    document.getElementById('procs').innerHTML = d.procs.map((p) => `<tr>
+      <td>${esc(p.label)}</td><td class="num">${p.pid}</td><td class="num">${fmt(p.mb)}</td></tr>`).join('');
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-c]');
+    if (b) { send(b.dataset.c); setTimeout(() => send('tasks-refresh'), 300); }
+  });
+  send('tasks-refresh');
+  setInterval(() => send('tasks-refresh'), 2000);
+</script>
+</body>
+</html>
